@@ -31,7 +31,8 @@
 ## 1. 注册、登录与 JWT
 
 - 登录用 JWT，算法 **HS256**；claims：`sub` = 用户 id 的十进制字符串，`iat`、`exp`。
-- 有效期来自配置 `jwt_expire_hours`（建议 72）；签名密钥 `jwt_secret` 只放 `configs/config.yaml`，示例配置写占位符。
+- 第一版只有一个 access token，有效期来自配置 `jwt_expire_hours`，定为 **8 小时**；不做 refresh token，过期后前端跳登录页重新登录。
+- 签名密钥 `jwt_secret` 只放 `configs/config.yaml`，示例配置写占位符。
 - 服务端不存 token，没有 `sessions` 表；没有服务端 logout / refresh token。退出 = 前端删掉本地 token。
 - 注册成功后不自动登录，前端随后调用登录接口拿 token。
 

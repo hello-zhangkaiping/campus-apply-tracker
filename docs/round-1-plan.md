@@ -26,7 +26,7 @@
 - 招聘信息、投稿、管理员审核发布、管理员页面（第二轮）。
 - 投递统计（第三轮）。
 - 事件分类（笔试 / 面试 / AI 面等）、按事件类型筛选或统计：`name` 是自由文本，本轮不分类型。
-- 服务端退出登录、refresh token：第一版前端删掉本地 token 即可。
+- 服务端退出登录、refresh token：第一版只发一个 8 小时有效的 access token；前端删掉本地 token 即可，过期后重新登录。
 - 删除、站内信、推送、爬虫、CSV、附件、AI 提取、找回密码。
 
 ## 3. 业务规则（第一轮细化）
@@ -93,8 +93,8 @@
 ### 3.6 权限与校验
 
 - 除 `GET /health`、`POST /api/auth/register`、`POST /api/auth/login` 外都要登录：请求头带 `Authorization: Bearer <token>`；缺失 / 过期 / 签名不对都返回 401。
-- JWT 用 HS256；claims：`sub` = 用户 id 的十进制字符串，`iat`、`exp`。有效期来自 `jwt_expire_hours`，密钥来自 `jwt_secret`（`configs/config.yaml`，不进 Git）。解析时限定只接受 HS256。
-- 服务端不存 token：没有 `sessions` 表，也没有服务端 logout / refresh token。前端删掉本地 token 即视为退出。
+- JWT 用 HS256；claims：`sub` = 用户 id 的十进制字符串，`iat`、`exp`。有效期来自 `jwt_expire_hours`（第一版 **8 小时**；不做 refresh token，过期后重新登录），密钥来自 `jwt_secret`（`configs/config.yaml`，不进 Git）。解析时限定只接受 HS256。
+- 服务端不存 token：没有 `sessions` 表，也没有服务端 logout / refresh token。前端删掉本地 token 即视为退出；access token 过期后重新登录。
 - 「我的」数据一律在 SQL 条件里带 `user_id = 当前用户`；别人的投递 / 事件与不存在一样返回 404（不返回 403，不暴露 id 是否存在）。
 - 按事件操作时必须 join 到 applications 校验归属，不能只按 event id 查。
 - 文本先 trim；company / job_title / name 必填；长度上限见 schema 文档；日期 / 时间格式非法返回 400。
