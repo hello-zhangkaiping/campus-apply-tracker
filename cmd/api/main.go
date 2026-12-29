@@ -3,10 +3,8 @@ package main
 import (
 	"database/sql"
 	"log"
-	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/config"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/handler"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/repository"
@@ -16,12 +14,6 @@ import (
 )
 
 func main() {
-	r := gin.Default()
-
-	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-
 	cfg, err := config.Load("configs/config.yaml")
 	if err != nil {
 		log.Fatalf("加载配置失败: %v", err)
@@ -48,11 +40,8 @@ func main() {
 		cfg.JWTSecret,
 		time.Duration(cfg.JWTExpireHours)*time.Hour,
 	)
-	authHandler := handler.NewAuthHandler(authSvc)
 
-	api := r.Group("/api")
-	api.POST("/auth/register", authHandler.Register)
-	api.POST("/auth/login", authHandler.Login)
+	r := handler.NewRouter(authSvc)
 
 	addr := cfg.ServerAddr
 	if addr == "" {
