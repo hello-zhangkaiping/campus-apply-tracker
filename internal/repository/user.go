@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/model"
 )
 
 var ErrNotFound = errors.New("record not found")
+var ErrDuplicateUsername = errors.New("duplicate username")
 
 type UserRepository struct {
 	db *sql.DB
@@ -26,6 +28,10 @@ func (r *UserRepository) Create(ctx context.Context, username, passwordHash, rol
 		username, passwordHash, role,
 	)
 	if err != nil {
+		var mysqlErr *mysql.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+			return 0, ErrDuplicateUsername
+		}
 		return 0, err
 	}
 	return res.LastInsertId()

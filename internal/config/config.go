@@ -7,8 +7,10 @@ import (
 )
 
 type Config struct {
-	ServerAddr string `yaml:"server_addr"`
-	DBDSN      string `yaml:"db_dsn"`
+	ServerAddr     string `yaml:"server_addr"`
+	DBDSN          string `yaml:"db_dsn"`
+	JWTSecret      string `yaml:"jwt_secret"`
+	JWTExpireHours int    `yaml:"jwt_expire_hours"`
 }
 
 func Load(path string) (Config, error) {
