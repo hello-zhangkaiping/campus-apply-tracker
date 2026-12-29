@@ -18,7 +18,7 @@
 | HTTP | code | 用途 |
 | --- | --- | --- |
 | 400 | validation_error | 字段缺失、格式错误、新时间等于旧时间 |
-| 401 | unauthenticated | 没带 token / token 过期或无效 |
+| 401 | Unauthorized | 没带 token / token 过期或无效（与中间件用 `http.StatusText(401)` 一致） |
 | 401 | invalid_credentials | 登录时用户名或密码不对 |
 | 404 | not_found | 不存在，或不属于当前用户（两种共用 404） |
 | 409 | conflict | 状态不允许（终态再改期、未投递就加事件等） |
