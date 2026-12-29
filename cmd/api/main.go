@@ -4,9 +4,13 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/config"
+	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/handler"
+	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/repository"
+	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/service"
 
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -20,10 +24,13 @@ func main() {
 
 	cfg, err := config.Load("configs/config.yaml")
 	if err != nil {
-		log.Fatal("加载配置失败：%v", err)
+		log.Fatalf("加载配置失败: %v", err)
 	}
 	if cfg.ServerAddr == "" || cfg.DBDSN == "" {
-		log.Fatal("配置不完整：server_addr 和 db_dsn 都必须填写")
+		log.Fatal("配置不完整: server_addr 和 db_dsn 都必须填写")
+	}
+	if cfg.JWTSecret == "" || cfg.JWTExpireHours <= 0 {
+		log.Fatal("配置不完整: jwt_secret 和 jwt_expire_hours 必须填写")
 	}
 
 	db, err := sql.Open("mysql", cfg.DBDSN)
@@ -34,6 +41,18 @@ func main() {
 	if err := db.Ping(); err != nil {
 		log.Fatalf("连接 MySQL 失败：%v", err)
 	}
+
+	userRepo := repository.NewUserRepository(db)
+	authSvc := service.NewAuthService(
+		userRepo,
+		cfg.JWTSecret,
+		time.Duration(cfg.JWTExpireHours)*time.Hour,
+	)
+	authHandler := handler.NewAuthHandler(authSvc)
+
+	api := r.Group("/api")
+	api.POST("/auth/register", authHandler.Register)
+	api.POST("/auth/login", authHandler.Login)
 
 	addr := cfg.ServerAddr
 	if addr == "" {
