@@ -30,8 +30,8 @@ type AuthService struct {
 }
 
 type LoginResult struct {
-	Token string
-	User  *model.User
+	Token string      `json:"token"`
+	User  *model.User `json:"user"`
 }
 
 func NewAuthService(users *repository.UserRepository, secret string, ttl time.Duration) *AuthService {

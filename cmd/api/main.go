@@ -41,7 +41,13 @@ func main() {
 		time.Duration(cfg.JWTExpireHours)*time.Hour,
 	)
 
-	r := handler.NewRouter(authSvc)
+	appRepo := repository.NewApplicationRepository(db)
+	appSvc := service.NewApplicationService(appRepo)
+
+	r := handler.NewRouter(handler.RouterDeps{
+		Auth:         authSvc,
+		Applications: appSvc,
+	})
 
 	addr := cfg.ServerAddr
 	if addr == "" {

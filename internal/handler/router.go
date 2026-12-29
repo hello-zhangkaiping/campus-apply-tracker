@@ -7,22 +7,29 @@ import (
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/service"
 )
 
-func NewRouter(authSvc *service.AuthService) *gin.Engine {
+type RouterDeps struct {
+	Auth         *service.AuthService
+	Applications *service.ApplicationService
+}
+
+func NewRouter(deps RouterDeps) *gin.Engine {
 	r := gin.Default()
 
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
-	authHandler := NewAuthHandler(authSvc)
+	authHandler := NewAuthHandler(deps.Auth)
+	appHandler := NewApplicationHandler(deps.Applications)
 
 	api := r.Group("/api")
 	api.POST("/auth/register", authHandler.Register)
 	api.POST("/auth/login", authHandler.Login)
 
 	authed := api.Group("")
-	authed.Use(JWTAuth(authSvc))
+	authed.Use(JWTAuth(deps.Auth))
 	authed.GET("/me", authHandler.Me)
+	authed.POST("/applications", appHandler.Create)
 
 	return r
 }
