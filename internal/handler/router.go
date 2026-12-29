@@ -20,5 +20,9 @@ func NewRouter(authSvc *service.AuthService) *gin.Engine {
 	api.POST("/auth/register", authHandler.Register)
 	api.POST("/auth/login", authHandler.Login)
 
+	authed := api.Group("")
+	authed.Use(JWTAuth(authSvc))
+	authed.GET("/me", authHandler.Me)
+
 	return r
 }

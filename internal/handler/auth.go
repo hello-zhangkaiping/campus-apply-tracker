@@ -67,3 +67,25 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	c.JSON(http.StatusOK, res)
 }
+
+func (h *AuthHandler) Me(c *gin.Context) {
+	userID := c.GetInt64(ctxUserID)
+	if userID <= 0 {
+		writeError(c, http.StatusUnauthorized, "unauthorized", "未登录")
+		return
+	}
+
+	user, err := h.auth.GetUser(c.Request.Context(), userID)
+	if err != nil {
+		if errors.Is(err, service.ErrInvalidToken) {
+			writeError(c, http.StatusUnauthorized, "unauthorized", "未登录或登录已过期")
+			return
+		}
+
+		log.Printf("me error: %v", err)
+		writeError(c, http.StatusInternalServerError, "internal_error", "服务器内部错误")
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"user": user})
+}

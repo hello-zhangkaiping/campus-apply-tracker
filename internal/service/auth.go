@@ -186,3 +186,15 @@ func (s *AuthService) ParseToken(tokenString string) (int64, error) {
 	}
 	return userID, nil
 }
+
+func (s *AuthService) GetUser(ctx context.Context, userID int64) (*model.User, error) {
+	user, err := s.users.GetByID(ctx, userID)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrInvalidToken
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}
