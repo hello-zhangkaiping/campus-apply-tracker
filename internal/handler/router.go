@@ -30,6 +30,8 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	authed.Use(JWTAuth(deps.Auth))
 	authed.GET("/me", authHandler.Me)
 	authed.POST("/applications", appHandler.Create)
+	authed.GET("/applications", appHandler.List)
+	authed.GET("/applications/:id", appHandler.GetByID)
 
 	return r
 }

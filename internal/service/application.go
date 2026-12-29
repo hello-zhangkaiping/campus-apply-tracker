@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/model"
 	"github.com/hello-zhangkaiping/campus-apply-tracker/internal/repository"
 )
+
+var ErrApplicationNotFound = errors.New("application: 投递不存在")
 
 type ApplicationService struct {
 	apps *repository.ApplicationRepository
@@ -69,6 +72,25 @@ func (s *ApplicationService) Create(ctx context.Context, userID int64, in Create
 		return nil, fmt.Errorf("create application: %w", err)
 	}
 	app.ID = id
+	return app, nil
+}
+
+func (s *ApplicationService) List(ctx context.Context, userID int64, q string) ([]model.Application, error) {
+	apps, err := s.apps.ListByUser(ctx, userID, strings.TrimSpace(q))
+	if err != nil {
+		return nil, fmt.Errorf("list applications: %w", err)
+	}
+	return apps, nil
+}
+
+func (s *ApplicationService) GetByID(ctx context.Context, userID, id int64) (*model.Application, error) {
+	app, err := s.apps.GetByID(ctx, userID, id)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrApplicationNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get application: %w", err)
+	}
 	return app, nil
 }
 
