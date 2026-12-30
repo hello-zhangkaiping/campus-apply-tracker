@@ -32,6 +32,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	authed.POST("/applications", appHandler.Create)
 	authed.GET("/applications", appHandler.List)
 	authed.GET("/applications/:id", appHandler.GetByID)
+	authed.PATCH("/applications/:id", appHandler.Update)
 
 	return r
 }

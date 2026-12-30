@@ -92,7 +92,21 @@ func (r *ApplicationRepository) ListByUser(ctx context.Context, userID int64, q 
 	return apps, nil
 }
 
-// func (r *ApplicationRepository) Update(ctx context.Context, app *model.Application) error
+func (r *ApplicationRepository) Update(ctx context.Context, app *model.Application) error {
+	query := `
+		UPDATE applications
+		SET company = ?,  job_title = ?, channel = ?, resume_version = ?,
+			applied_on = ?, deadline_on = ?, outcome = ?, updated_at = ?
+		WHERE id = ? AND user_id = ?`
+
+	if _, err := r.db.ExecContext(ctx,
+		query, app.Company, app.JobTitle, app.Channel, app.ResumeVersion,
+		app.AppliedOn, app.DeadlineOn, app.Outcome, app.UpdatedAt,
+		app.ID, app.UserID); err != nil {
+		return err
+	}
+	return nil
+}
 
 func scanApplications(s rowScanner) (*model.Application, error) {
 	var app model.Application

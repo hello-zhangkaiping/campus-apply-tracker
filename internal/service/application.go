@@ -31,6 +31,26 @@ type CreateApplicationInput struct {
 	DeadlineOn    *string
 }
 
+type UpdateApplicationInput struct {
+	Company       *string
+	JobTitle      *string
+	Channel       *string
+	ResumeVersion *string
+
+	AppliedOn     *string
+	AppliedOnSet  bool
+	DeadlineOn    *string
+	DeadlineOnSet bool
+	Outcome       *string
+	OutcomeSet    bool
+}
+
+var validOutcomes = map[string]struct{}{
+	"offer":     {},
+	"rejected":  {},
+	"withdrawn": {},
+}
+
 func (s *ApplicationService) Create(ctx context.Context, userID int64, in CreateApplicationInput) (*model.Application, error) {
 	in.Company = strings.TrimSpace(in.Company)
 	in.JobTitle = strings.TrimSpace(in.JobTitle)
@@ -91,6 +111,80 @@ func (s *ApplicationService) GetByID(ctx context.Context, userID, id int64) (*mo
 	if err != nil {
 		return nil, fmt.Errorf("get application: %w", err)
 	}
+	return app, nil
+}
+
+func (s *ApplicationService) Update(ctx context.Context, userID, id int64, in UpdateApplicationInput) (*model.Application, error) {
+	if in.Company == nil && in.JobTitle == nil &&
+		in.Channel == nil && in.ResumeVersion == nil &&
+		!in.AppliedOnSet && !in.DeadlineOnSet && !in.OutcomeSet {
+		return nil, ErrInvalidInput
+	}
+
+	app, err := s.GetByID(ctx, userID, id)
+	if err != nil {
+		return nil, err
+	}
+	if in.Company != nil {
+		v := strings.TrimSpace(*in.Company)
+		if v == "" || utf8.RuneCountInString(v) > 100 {
+			return nil, ErrInvalidInput
+		}
+		app.Company = v
+	}
+	if in.JobTitle != nil {
+		v := strings.TrimSpace(*in.JobTitle)
+		if v == "" || utf8.RuneCountInString(v) > 100 {
+			return nil, ErrInvalidInput
+		}
+		app.JobTitle = v
+	}
+	if in.Channel != nil {
+		v := strings.TrimSpace(*in.Channel)
+		if utf8.RuneCountInString(v) > 50 {
+			return nil, ErrInvalidInput
+		}
+		app.Channel = v
+	}
+	if in.ResumeVersion != nil {
+		v := strings.TrimSpace(*in.ResumeVersion)
+		if utf8.RuneCountInString(v) > 100 {
+			return nil, ErrInvalidInput
+		}
+		app.ResumeVersion = v
+	}
+	if in.AppliedOnSet {
+		v, err := normalizeDate(in.AppliedOn)
+		if err != nil {
+			return nil, ErrInvalidInput
+		}
+		app.AppliedOn = v
+	}
+	if in.DeadlineOnSet {
+		v, err := normalizeDate(in.DeadlineOn)
+		if err != nil {
+			return nil, err
+		}
+		app.DeadlineOn = v
+	}
+	if in.OutcomeSet {
+		if in.Outcome == nil {
+			app.Outcome = nil
+		} else {
+			v := strings.TrimSpace(*in.Outcome)
+			if _, ok := validOutcomes[v]; !ok {
+				return nil, ErrInvalidInput
+			}
+			app.Outcome = &v
+		}
+	}
+
+	app.UpdatedAt = time.Now().UTC()
+
+	if err := s.apps.Update(ctx, app); err != nil {
+		return nil, fmt.Errorf("update application: %w", err)
+	}
+
 	return app, nil
 }
 
