@@ -10,6 +10,7 @@ import (
 type RouterDeps struct {
 	Auth         *service.AuthService
 	Applications *service.ApplicationService
+	Events       *service.EventService
 }
 
 func NewRouter(deps RouterDeps) *gin.Engine {
@@ -21,6 +22,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 
 	authHandler := NewAuthHandler(deps.Auth)
 	appHandler := NewApplicationHandler(deps.Applications)
+	eventHandler := NewEventHandler(deps.Events)
 
 	api := r.Group("/api")
 	api.POST("/auth/register", authHandler.Register)
@@ -33,6 +35,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	authed.GET("/applications", appHandler.List)
 	authed.GET("/applications/:id", appHandler.GetByID)
 	authed.PATCH("/applications/:id", appHandler.Update)
+	authed.POST("/applications/:id/events", eventHandler.Create)
 
 	return r
 }

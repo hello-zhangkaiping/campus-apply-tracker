@@ -44,9 +44,13 @@ func main() {
 	appRepo := repository.NewApplicationRepository(db)
 	appSvc := service.NewApplicationService(appRepo)
 
+	eventRepo := repository.NewEventRepository(db)
+	eventSvc := service.NewEventService(appRepo, eventRepo)
+
 	r := handler.NewRouter(handler.RouterDeps{
 		Auth:         authSvc,
 		Applications: appSvc,
+		Events:       eventSvc,
 	})
 
 	addr := cfg.ServerAddr
